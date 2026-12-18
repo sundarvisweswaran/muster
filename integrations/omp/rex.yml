@@ -1,0 +1,4 @@
+# Rex roles keep the host's user/profile connectors. A branch being built or
+# reviewed must not add executable MCP definitions or reuse those credentials.
+mcp:
+  enableProjectConfig: false

@@ -1,11 +1,28 @@
 ---
 name: muster
-description: "Muster runs work through separate herdr agents in their own Herdr space. (1) Pull requests: when asked to watch, babysit or shepherd a PR, get it green, fix its CI or address its review comments, DON'T do it yourself. Run `muster pr <url>`: Tinker fixes failed checks and review comments, Nitpick checks every fix, then Tinker pushes and replies. (2) Specs: Plotter reviews your draft plan, Tinker builds and Nitpick verifies. Read this skill for those requests; whenever you finish a spec for a feature (it says when to offer a herd); when the user says muster, herd, plotter, tinker or nitpick; and when a message starting 'Muster:' arrives."
+description: "Muster runs work through separate agents in dedicated Herdr spaces or Rex tabs. Use it to watch, babysit or shepherd a PR, fix CI or address review feedback, and to hand a change or a finished spec to Plotter (plan), Tinker (build), and Nitpick (verify). Read this skill when the user says muster or herd (\"muster this change\", \"herd this\"), plotter, tinker or nitpick, or when a message starting 'Muster:' arrives."
 ---
 
 # Muster
 
 Plan → build → verify, with a separate agent per role, each in its own Herdr tab. The usual flow: the user ideates with you, you write the spec, and they say "herd this" (or accept your offer). You start the herd, and your own pane joins it.
+
+## Choose the backend
+
+For a request naming Rex, or in a Rex terminal (`$REX_BLOCK` without `$HC_TERMINAL_ID`), use **`muster rex herd <spec dir>`**, **`muster rex pr <ref>`**, **`muster rex ls`**, and **`muster rex resume <dir>`**. Install with `muster rex install`; check with `muster rex doctor`. For Yolo or any remote Rex host, run the commands in a terminal on that host with its own paths, configured omp role profiles, and MCP credentials.
+
+Use the same spec/draft and PR workflows below. Rex opens a dedicated tab in your current session and moves your running pane beside the role agents. With no originating Rex pane, it opens a separate session. Herder sends `Muster: …` reports as follow-up messages to the originating omp conversation (start a fresh omp session after installing) and writes them to `muster.log` without keeping a log pane open. Steer role agents directly in their panes. Herdr-specific queue, trigger, `hc send`, and layout instructions below apply only to Herdr.
+
+## "Muster this" (the change you've been talking about)
+
+"Muster this", "muster this change" and "herd this" are the explicit request: don't ask again, and don't build, finish or verify the change yourself. Work out what "this" is from the conversation, then:
+
+- **It's already an open pull request:** run `muster pr <ref>` (see Watching a PR).
+- **Anything else** (an idea you discussed, a plan, or edits already made in a checkout): start a herd.
+  1. Use the work's spec folder if it has one. Otherwise create `<spec root>/<short-slug>/spec.md` from the conversation: a Status row (`Ready`), a Repos row, and numbered, testable requirements. In the Repos row, write a repo by name only when its checkout is `<spec root>/../<name>`; for any other checkout, such as the one you're working in, write its absolute path. Add `(base <branch>)` when the PR should target a branch other than the remote's default.
+  2. Draft `PLAN.md` (step 2 below). If part of the change is already made, say which part, and what is left: often finishing it, tests, and verification.
+  3. Run `muster herd <spec dir>`, or `muster rex herd <spec dir>` in Rex (steps 3–5 below). Add `--carry` when any of the change exists only in a checkout: uncommitted or untracked files, or commits that aren't pushed. The herd's worktree then starts with all of it staged; your checkout, its index and its branch are left as they are. Without `--carry` the herd starts from the base branch on origin and none of that work is in it.
+  4. After `--carry`, leave those files alone in the checkout: the herd owns the change now, and it ships from the herd's branch.
 
 ## Starting a herd (from this conversation)
 
@@ -77,6 +94,8 @@ Gates: Tinker starts only when PLAN.md's first line is `Status: FINAL`. Nitpick 
 - The panes are ordinary Herdr panes: click in and type, or use `hc send <id>-tinker "…"`. Terminal names are `<id>-plotter|tinker|nitpick` (Herder is `<id>-herder`, hidden), where `<id>` is the spec folder lowercased and cut to 24 characters.
 - `Needs you` on a pane: that agent is waiting for a human. Answer it in that pane.
 - Escalated: the role agents stay up. Fix things with Tinker/Nitpick, then run `muster resume <spec dir>`.
+- To abandon a herd or a PR watch: `muster stop <dir>`. Never kill Herder or the role agents by hand; the watcher restarts a Herder that dies, and the new one carries on from the files in the spec dir.
+- Cost: `muster ls` shows each herd's spend so far, and Herder's sign-off and final reports end with `Cost: …` by role. Pass it on in your summary.
 - Logs: `<spec dir>/muster.log`. Watcher: `~/Library/Logs/muster.log` (macOS), `journalctl --user -u muster` (Linux).
 
 ## Configuration

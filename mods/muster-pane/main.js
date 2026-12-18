@@ -3,16 +3,18 @@
 // Shows the program's icon (the app's program table), the agent's name or
 // the terminal's title, the folder, and the agent's status; buttons split, zoom and close
 // this pane. Props from the app: { pane, terminal }. Click: focus the pane.
-// Clone of the shipped `pane` mod: terminals labeled muster.role=<role> (Muster
-// agents) lead with their role, e.g. "Plotter · omp"; every other pane is unchanged.
+// Clone of the shipped `pane` mod: a herd's members lead with their role and what they work on
+// (label muster.subject: the spec folder, or repo#N for a PR watch), e.g. "Plotter · billing-export";
+// every other pane is unchanged.
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { panes, props, run, theme, home, terminals } from "herdr";
 
-const ROLES = { herder: "Herder", plotter: "Plotter", tinker: "Tinker", nitpick: "Nitpick", scribe: "Scribe", spec: "Spec" };
-// Each role's color, from the theme's ANSI palette so it follows any theme. "you": the agent that started the herd.
-const ROLE_COLOR = { you: "ansi6", plotter: "ansi5", tinker: "ansi3", nitpick: "ansi2", herder: "ansi4", scribe: "ansi4", spec: "ansi7" };
+const ROLES = { herder: "Herder", plotter: "Plotter", tinker: "Tinker", nitpick: "Nitpick", scribe: "Scribe", intake: "Intake", spec: "Spec" };
+// Each role's color, from the theme's ANSI palette so it follows any theme. "you": the agent that started the herd;
+// "intake": a ticket's intake session (label muster.intake), which starts its herd in your place.
+const ROLE_COLOR = { you: "ansi6", plotter: "ansi5", tinker: "ansi3", nitpick: "ansi2", herder: "ansi4", scribe: "ansi4", intake: "ansi4", spec: "ansi7" };
 
 function terminalOf(address) {
   if (!address) return null;
@@ -76,10 +78,11 @@ export default class Pane extends View {
     if (!p) return div();
     const program = ((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name || "shell";
     const term = terminalOf(p.terminal);
-    const key = term?.labels?.["muster.role"] || (term?.labels?.["muster.spec"] ? "you" : null);
+    const key = term?.labels?.["muster.role"]
+      || (term?.labels?.["muster.intake"] ? "intake" : term?.labels?.["muster.spec"] ? "you" : null);
     const role = key === "you" ? "You" : ROLES[key] ?? null;
     const color = key ? t[ROLE_COLOR[key]] ?? t.accent : null;
-    const name = program; // the role, if any, gets its own colored label before it
+    const name = term?.labels?.["muster.subject"] ?? program; // after the role's colored label: what the herd works on
     const spec = specOf(term);
     const pic = icon(p.program, 14, t.dim);
     const st = p.status;

@@ -114,7 +114,7 @@ export default class Muster extends View {
       .cursor_pointer()
       .hover((st) => st.bg(t.hover))
       .on_click(() => run("space.select", { id }))
-      .tooltip(working ? "Scribe is checking Linear and drafting specs" : "Scribe finished its last check; the next one starts on schedule")
+      .tooltip(working ? "Scribe is checking Linear and starting an intake session for each new ticket" : "Scribe finished its last check; the next one starts on schedule")
       .child(working
         ? svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)
         : div().size(7).mx(2).flex_none().rounded(4).border(1.5).border_color(t.dim))
