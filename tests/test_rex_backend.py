@@ -234,6 +234,7 @@ class StopAndCloseTests(Base):
 
     def test_only_an_intake_origin_is_closed_when_the_prs_are_done(self):
         for intake, left in (("1", []), ("", ["origin-pane"])):
+            self.rex.calls.clear()
             self.rex.sessions["s"] = ["origin-pane"]
             self.in_pane("herder-pane", "s", MUSTER_REX_ORIGIN_BLOCK="origin-pane", MUSTER_REX_ORIGIN_INTAKE=intake)
             run_dir = self.record().parent / f"run-{intake}"
@@ -243,6 +244,8 @@ class StopAndCloseTests(Base):
             self.patch(watch_prs=Mock())
             herder.watch_shipped([Mock(url="u", d=self.spec, meta={"branch": "b", "base": "main", "checkout": "/c"})])
             self.assertEqual([b for b in self.rex.sessions["s"] if b == "origin-pane"], left)
+            herder.rex.end()  # the emptied intake session is ended; a person's session never is
+            self.assertEqual(bool([c for c in self.rex.calls if c[0] == "kill"]), bool(intake))
             self.rex.sessions["s"].clear()
 
 

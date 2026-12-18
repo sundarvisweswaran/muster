@@ -1505,6 +1505,8 @@ def run(d: Path, session: RexSession | None = None) -> None:
         herder.tell_origin(f"Muster: {herder.d.name} FAILED: {e}. See {herder.log_path}.")
     finally:
         marker.unlink(missing_ok=True)
+        if session:
+            session.end()
 
 
 def resume(d: Path) -> str:
@@ -1747,6 +1749,7 @@ class RexSession:
         inbox = os.environ.get("MUSTER_REX_ORIGIN_INBOX") if self.origin else None
         self.origin_inbox = Path(inbox) if inbox else None
         self.intake = bool(self.origin and os.environ.get("MUSTER_REX_ORIGIN_INTAKE"))  # the origin is a ticket's intake session
+        self.own_session = False  # set once the intake agent is closed: nothing but this herd is left in the session
         (run_dir / "herder.pid").write_text(f"{os.getpid()}\n")
         self.blocks = self.surviving()
         self.adopted = bool(self.blocks)  # this Herder takes over a workflow whose Herder died
@@ -1773,6 +1776,13 @@ class RexSession:
     def close_origin(self) -> None:
         rex("block", "close", "-s", self.session, self.origin)
         self.origin = self.origin_inbox = None
+        self.own_session = True
+
+    def end(self) -> None:
+        """Herder's last act once it closed an intake session's agent: Rex keeps a session with no panes, so
+        end it. Herder runs in that session and goes with it."""
+        if self.own_session:
+            rex("kill", self.session)
 
     def join_origin(self) -> None:
         if self.origin and not self.adopted:
